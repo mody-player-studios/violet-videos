@@ -28,10 +28,9 @@
   <dialog id="uploadDialog" aria-labelledby="uploadTitle">
     <h2 id="uploadTitle">Enviar vídeo</h2>
     <form id="uploadForm" autocomplete="off">
-      <label>Senha de administrador<input name="password" type="password" minlength="20" autocomplete="off" placeholder="Senha de administrador" required></label>
       <label>Título<input name="title" maxlength="65" placeholder="Meu vídeo"></label>
       <label>Arquivo de vídeo<input name="video" type="file" accept="video/mp4,video/webm,video/ogg,video/quicktime,video/x-m4v" required></label>
-      <p class="muted">Envio restrito ao administrador. Limite: 20 MB por arquivo. Os vídeos ficam públicos no repositório.</p>
+      <p class="muted">Envio aberto. Qualquer pessoa pode publicar vídeos neste site. Limite: 20 MB por arquivo; os vídeos ficam públicos no repositório.</p>
       <div id="uploadStatus" role="status" aria-live="polite"></div>
       <div class="actions"><button type="button" id="closeUpload" style="background:#453653">Cancelar</button><button id="submitUpload" type="submit">Enviar</button></div>
     </form>
@@ -46,7 +45,6 @@
     const uploadStatus = document.querySelector("#uploadStatus");
     const submitUpload = document.querySelector("#submitUpload");
     let allVideos = [];
-    let uploadSession = null;
 
     function render() {
       const query = searchEl.value.trim().toLowerCase();
@@ -87,23 +85,11 @@
       }
     }
 
-    async function createUploadSession(password) {
-      const response = await fetch(API_BASE + "/session", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ password })
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error || "Senha inválida ou envio não configurado.");
-      return data.token;
-    }
-
     searchEl.addEventListener("input", render);
     document.querySelector("#openUpload").onclick = () => dialog.showModal();
     document.querySelector("#closeUpload").onclick = () => dialog.close();
     dialog.addEventListener("close", () => {
       uploadForm.reset();
-      uploadSession = null;
       uploadStatus.textContent = "";
     });
 
@@ -111,30 +97,21 @@
       event.preventDefault();
       const file = uploadForm.elements.video.files[0];
       if (!file) return;
-      const password = uploadForm.elements.password.value;
-      uploadForm.elements.password.value = "";
       submitUpload.disabled = true;
-      uploadStatus.textContent = "Validando acesso…";
+      uploadStatus.textContent = "Preparando envio…";
       try {
-        if (!uploadSession) uploadSession = await createUploadSession(password);
         const body = new FormData();
         body.append("video", file);
         body.append("title", uploadForm.elements.title.value || file.name);
         uploadStatus.textContent = "Enviando…";
         const response = await fetch(API_BASE + "/upload", {
           method: "POST",
-          headers: { "Authorization": "Bearer " + uploadSession },
           body
         });
         const data = await response.json().catch(() => ({}));
-        if (response.status === 401) {
-          uploadSession = null;
-          throw new Error("A sessão expirou. Informe a senha novamente.");
-        }
         if (!response.ok) throw new Error(data.error || "Falha no envio.");
         uploadStatus.textContent = "Vídeo enviado!";
         uploadForm.reset();
-        uploadSession = null;
         await loadVideos();
         setTimeout(() => dialog.close(), 900);
       } catch (error) {
