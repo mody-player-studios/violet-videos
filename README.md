@@ -1,25 +1,34 @@
-# Violet — armazenamento de vídeos
+# Violet — biblioteca de vídeos
 
-Este repositório guarda os vídeos públicos exibidos no site **Violet**.
+Este repositório guarda os vídeos públicos exibidos no site Violet.
 
-## Estrutura
+## Site e API
 
-- `videos/` — arquivos de vídeo enviados pelo site.
-- O site lista os vídeos através de um Cloudflare Worker.
-- O Worker usa a API do GitHub para consultar e enviar arquivos.
+- Site: https://mody-player-studios.github.io/violet-videos/
+- API: https://violet-videos.joaomigueljulio3.workers.dev
+- `videos/`: arquivos publicados. Os nomes e os próprios vídeos ficam públicos.
 
-## Configuração do Cloudflare Worker
+## Configuração do Worker
 
-Configure estas variáveis no Worker:
+Variáveis de produção:
 
 - `GH_OWNER`: `mody-player-studios`
 - `GH_REPO`: `violet-videos`
 - `GH_BRANCH`: `main` (opcional)
 
-Configure `GH_TOKEN` como **Secret**, com um token que tenha acesso de escrita a este repositório. Nunca coloque esse token no HTML ou em arquivos públicos.
+Secrets de produção:
 
-Depois, no `index.html` do site Violet, configure `API_BASE` com a URL do Worker.
+- `GH_TOKEN`: token GitHub restrito a este repositório, com permissão Contents de leitura e escrita.
+- `UPLOAD_PASSWORD`: senha forte e exclusiva, com pelo menos 20 caracteres. Configure-a em Cloudflare Workers → violet-videos → Settings → Variables and Secrets. Nunca coloque nenhum desses valores no HTML, no repositório ou no chat.
+
+## Rotas
+
+- `GET /videos`: lista vídeos públicos da pasta `videos/`.
+- `POST /session`: recebe JSON como {"password":"…"} e retorna uma sessão de envio válida por 15 minutos.
+- `POST /upload`: envia `video` e `title` como `multipart/form-data`, com `Authorization: Bearer <sessão>`. Só aceita MP4, WebM, OGG, MOV e M4V até 20 MB.
+
+O envio exige a senha de administrador e só aceita requisições do domínio do site Violet. O site guarda a sessão apenas na memória da página; ela some ao fechar o formulário ou atualizar o site.
 
 ## Observações
 
-Este repositório é público: os vídeos e seus nomes ficam acessíveis publicamente. O GitHub não é um serviço de streaming; mantenha os arquivos pequenos e considere um serviço próprio de armazenamento/CDN se o projeto crescer. Proteja o endpoint de envio contra abuso antes de divulgar o site.
+O GitHub não é um serviço de streaming. Mantenha os arquivos pequenos; se a biblioteca crescer, migre os vídeos para armazenamento/CDN apropriado.
