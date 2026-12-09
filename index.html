@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10091d">
+<title>Violet — Vídeos</title>
+<style>
+:root{color-scheme:dark;--bg:#10091d;--panel:#1c1230;--purple:#a970ff;--text:#f7f1ff;--muted:#b9a9cc}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 15% 0%,#39205c 0,transparent 42%),var(--bg);color:var(--text);font:16px system-ui,Segoe UI,sans-serif;min-height:100vh}
+header{display:flex;justify-content:space-between;align-items:center;padding:24px clamp(18px,5vw,70px);gap:16px}h1{margin:0;font-size:30px;letter-spacing:-1px}h1 span{color:var(--purple)}button,.upload{border:0;border-radius:14px;background:linear-gradient(135deg,#a970ff,#7540c8);color:white;padding:12px 18px;font-weight:700;cursor:pointer}main{max-width:1200px;margin:30px auto;padding:0 22px}.intro{margin:35px 0}.intro h2{font-size:clamp(32px,5vw,54px);margin:0 0 8px}.intro p,.muted{color:var(--muted)}.toolbar{display:flex;gap:12px;margin:24px 0}.toolbar input{flex:1;min-width:0;background:#211631;border:1px solid #493361;border-radius:13px;padding:13px;color:white}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:20px}.video{background:#1b1228;border:1px solid #3b2853;border-radius:18px;overflow:hidden}.video video{display:block;width:100%;aspect-ratio:16/9;background:#08060c}.video h3{font-size:15px;margin:13px 15px 16px;overflow-wrap:anywhere}.empty{padding:40px 20px;text-align:center;border:1px dashed #65488a;border-radius:18px;color:var(--muted)}dialog{background:#1c1230;color:white;border:1px solid #65488a;border-radius:20px;width:min(480px,calc(100% - 28px));padding:24px}dialog::backdrop{background:#05020bcc}dialog h2{margin-top:0}form{display:grid;gap:14px}form input{padding:12px;border-radius:10px;border:1px solid #65488a;background:#120b1e;color:white}form label{display:grid;gap:7px}.actions{display:flex;gap:10px;justify-content:flex-end}#status{min-height:22px;color:var(--muted);font-size:14px}
+</style>
+</head>
+<body>
+<header><h1>Violet<span>.</span></h1><button id="openUpload">＋ Enviar vídeo</button></header>
+<main><section class="intro"><h2>Seu espaço de vídeos.</h2><p>Uma biblioteca simples para assistir e compartilhar.</p></section>
+<div class="toolbar"><input id="search" type="search" placeholder="Pesquisar vídeos..."></div>
+<div id="status">Carregando vídeos…</div><section id="videos" class="grid"></section>
+</main>
+<dialog id="uploadDialog"><h2>Enviar vídeo</h2><form id="uploadForm"><label>Título<input name="title" maxlength="65" placeholder="Meu vídeo"></label><label>Arquivo de vídeo<input name="video" type="file" accept="video/*" required></label><p class="muted">Limite atual: 90 MB por arquivo. Os vídeos ficam públicos no repositório.</p><div id="uploadStatus"></div><div class="actions"><button type="button" id="closeUpload" style="background:#453653">Cancelar</button><button class="upload" type="submit">Enviar</button></div></form></dialog>
+<script>
+const API_BASE = "https://violet-videos.joaomigueljulio3.workers.dev";
+const videosEl=document.querySelector("#videos"),statusEl=document.querySelector("#status"),searchEl=document.querySelector("#search");
+let allVideos=[];
+function render(){const q=searchEl.value.trim().toLowerCase();const list=allVideos.filter(v=>v.name.toLowerCase().includes(q));videosEl.innerHTML="";if(!list.length){videosEl.innerHTML='<div class="empty">Nenhum vídeo encontrado.</div>';return}for(const v of list){const card=document.createElement("article");card.className="video";const player=document.createElement("video");player.controls=true;player.preload="metadata";player.src=v.url;const title=document.createElement("h3");title.textContent=v.name.replace(/^\d+-/,"").replace(/[-_]/g," ");card.append(player,title);videosEl.append(card)}}
+async function loadVideos(){statusEl.textContent="Carregando vídeos…";try{const r=await fetch(API_BASE+"/videos");if(!r.ok)throw Error("HTTP "+r.status);const data=await r.json();allVideos=data.videos||[];statusEl.textContent=allVideos.length?allVideos.length+" vídeo(s)":"Ainda não há vídeos publicados.";render()}catch(e){statusEl.textContent="Não foi possível carregar os vídeos. Confira se o Worker está implantado e configurado."}}
+searchEl.addEventListener("input",render);
+const dialog=document.querySelector("#uploadDialog");document.querySelector("#openUpload").onclick=()=>dialog.showModal();document.querySelector("#closeUpload").onclick=()=>dialog.close();
+document.querySelector("#uploadForm").addEventListener("submit",async e=>{e.preventDefault();const form=e.currentTarget;const status=document.querySelector("#uploadStatus");const file=form.elements.video.files[0];if(!file)return;const body=new FormData();body.append("video",file);body.append("title",form.elements.title.value||file.name);status.textContent="Enviando…";try{const r=await fetch(API_BASE+"/upload",{method:"POST",body});const data=await r.json();if(!r.ok)throw Error(data.error||"Falha no envio");status.textContent="Vídeo enviado!";form.reset();await loadVideos();setTimeout(()=>dialog.close(),900)}catch(err){status.textContent=err.message}});
+loadVideos();
+</script>
+</body></html>
