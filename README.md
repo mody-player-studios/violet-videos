@@ -19,15 +19,14 @@ Variáveis de produção:
 Secrets de produção:
 
 - `GH_TOKEN`: token GitHub restrito a este repositório, com permissão Contents de leitura e escrita.
-- `UPLOAD_PASSWORD`: senha forte e exclusiva, com pelo menos 20 caracteres. Configure-a em Cloudflare Workers → violet-videos → Settings → Variables and Secrets. Nunca coloque nenhum desses valores no HTML, no repositório ou no chat.
+O envio não usa senha. `GH_TOKEN` continua guardado como Secret no Cloudflare e nunca deve ser colocado no HTML, no repositório ou no chat.
 
 ## Rotas
 
 - `GET /videos`: lista vídeos públicos da pasta `videos/`.
-- `POST /session`: recebe JSON como {"password":"…"} e retorna uma sessão de envio válida por 15 minutos.
-- `POST /upload`: envia `video` e `title` como `multipart/form-data`, com `Authorization: Bearer <sessão>`. Só aceita MP4, WebM, OGG, MOV e M4V até 20 MB.
+- `POST /upload`: recebe `video` e `title` como `multipart/form-data`, sem senha. Só aceita MP4, WebM, OGG, MOV e M4V até 20 MB.
 
-O envio exige a senha de administrador e só aceita requisições do domínio do site Violet. O site guarda a sessão apenas na memória da página; ela some ao fechar o formulário ou atualizar o site.
+O envio é público: qualquer pessoa pode publicar vídeos no repositório por este formulário. A origem do navegador é limitada ao domínio do site Violet, mas isso não substitui autenticação contra chamadas automatizadas. O repositório tem limite de 20 MB por arquivo e os vídeos publicados ficam públicos. Use esta opção apenas se aceitar uploads públicos.
 
 ## Observações
 
