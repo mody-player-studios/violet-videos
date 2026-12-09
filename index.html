@@ -22,10 +22,12 @@
     dialog{background:#171120;color:white;border:1px solid #694d8c;border-radius:22px;width:min(490px,calc(100% - 28px));padding:26px;box-shadow:0 24px 90px #0009}dialog::backdrop{background:#05020bd9;backdrop-filter:blur(5px)}dialog h2{margin:0 0 18px;font-size:23px;letter-spacing:-.5px}
     form{display:grid;gap:14px}form input{padding:12px;border-radius:11px;border:1px solid #49375e;background:#100b18;color:white;font:inherit}form label{display:grid;gap:7px;font-weight:650;font-size:14px}.actions{display:flex;gap:10px;justify-content:flex-end}#uploadStatus{min-height:22px;color:var(--muted);font-size:14px}
     @media(max-width:600px){header{height:70px;padding-inline:18px}.brand{font-size:20px;gap:9px}.brand-icon{width:34px;height:34px}.brand .section{font-size:17px}.upload-label{display:none}header button{padding:11px 13px}main{padding:30px 16px 50px}.intro{border-radius:21px;padding:26px 22px}.intro h2{letter-spacing:-1.6px}.library-head{align-items:center}}
-  </style>
+  
+    .header-actions{display:flex;align-items:center;gap:10px}.account-area{display:flex;align-items:center;gap:9px}.account-email{max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#cbbddd;font-size:12px}.auth-field{display:grid;gap:7px;color:#e8dfef;font-size:13px;font-weight:650}.auth-field input{width:100%;padding:12px;border-radius:11px;border:1px solid #49375e;background:#100b18;color:white;font:inherit}.auth-field input:focus{outline:0;border-color:#9b70da;box-shadow:0 0 0 3px #9769d71a}.auth-actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px}.btn.btn-quiet{background:#241b31;border:1px solid #49375e;color:#e8ddf5;box-shadow:none}.btn.btn-small{padding:8px 11px;font-size:12px}.modal-status{min-height:20px;color:var(--muted);font-size:13px}@media(max-width:600px){header{padding-inline:14px}.header-actions{gap:6px}.account-email{display:none}.header-actions .btn{padding:10px 11px;font-size:12px}.brand{font-size:19px}}
+</style>
 </head>
 <body>
-  <header><a class="brand" href="./" aria-label="Violet. Vídeos início"><span class="brand-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M8 5.8c0-.8.9-1.3 1.6-.9l9 5.2a1 1 0 0 1 0 1.8l-9 5.2A1.05 1.05 0 0 1 8 16.2V5.8Z" fill="#211132"/></svg></span><span>Violet<span class="dot">.</span> <span class="section">Vídeos</span></span></a><button id="openUpload" type="button"><span aria-hidden="true">＋</span> <span class="upload-label">Enviar vídeo</span></button></header>
+  <header><a class="brand" href="./" aria-label="Violet. Vídeos início"><span class="brand-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M8 5.8c0-.8.9-1.3 1.6-.9l9 5.2a1 1 0 0 1 0 1.8l-9 5.2A1.05 1.05 0 0 1 8 16.2V5.8Z" fill="#211132"/></svg></span><span>Violet<span class="dot">.</span> <span class="section">Vídeos</span></span></a><div class="header-actions"><div class="account-area" id="accountArea"></div><button id="openUpload" type="button">＋ <span class="upload-label">Publicar vídeo</span></button></div></header>
   <main>
     <section class="intro"><span class="eyebrow">Seu espaço de vídeos</span><h2>Assista ao que <span>importa.</span></h2><p>Uma biblioteca simples para descobrir, assistir e compartilhar vídeos.</p></section>
     <div class="library-head"><div><h3>Biblioteca</h3><p>Todos os vídeos publicados em um só lugar.</p></div><span class="count">VIOLET PLAYER</span></div>
@@ -33,26 +35,69 @@
     <p id="status" role="status" aria-live="polite">Carregando vídeos…</p>
     <section id="videos" class="grid" aria-label="Vídeos"></section>
   </main>
+  <dialog id="authDialog" aria-labelledby="authTitle">
+    <h2 id="authTitle">Conta Violet</h2><p class="muted">Entre com a mesma conta do Violet Drive.</p>
+    <form id="authForm" autocomplete="on">
+      <label class="auth-field">E-mail<input name="email" type="email" autocomplete="email" required placeholder="voce@email.com"></label>
+      <label class="auth-field">Senha<input name="password" type="password" autocomplete="current-password" minlength="8" required placeholder="Pelo menos 8 caracteres"></label>
+      <div id="authStatus" class="modal-status" role="status" aria-live="polite"></div>
+      <div class="auth-actions"><button type="button" id="closeAuth" class="btn btn-quiet">Cancelar</button><button type="button" id="signUp" class="btn btn-quiet">Criar conta</button><button type="submit" class="btn">Entrar</button></div>
+    </form>
+  </dialog>
   <dialog id="uploadDialog" aria-labelledby="uploadTitle">
-    <h2 id="uploadTitle">Enviar vídeo</h2>
+    <h2 id="uploadTitle">Publicar vídeo</h2>
     <form id="uploadForm" autocomplete="off">
       <label>Título<input name="title" maxlength="65" placeholder="Meu vídeo"></label>
       <label>Arquivo de vídeo<input name="video" type="file" accept="video/mp4,video/webm,video/ogg,video/quicktime,video/x-m4v" required></label>
-      <p class="muted">Envio aberto. Qualquer pessoa pode publicar vídeos neste site. Limite: 20 MB por arquivo; os vídeos ficam públicos no repositório.</p>
+      <p class="muted">O vídeo ficará público para todos. Limite: 20 MB por arquivo.</p>
       <div id="uploadStatus" role="status" aria-live="polite"></div>
       <div class="actions"><button type="button" id="closeUpload" style="background:#453653">Cancelar</button><button id="submitUpload" type="submit">Enviar</button></div>
     </form>
   </dialog>
-  <script>
+  <script type="module">
+    import { createClient } from "https://esm.sh/@supabase/supabase-js@2.120.0";
+
+    const SUPABASE_URL = "https://zbfubfxlmjjbdfgxlskn.supabase.co";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_kd0R-P1JlqVLmAg3JlRoiw_zILpoB7q";
+    const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+      auth: { storageKey: "violet-videos-auth-token" }
+    });
     const API_BASE = "https://violet-videos.joaomigueljulio3.workers.dev";
     const videosEl = document.querySelector("#videos");
     const statusEl = document.querySelector("#status");
     const searchEl = document.querySelector("#search");
     const dialog = document.querySelector("#uploadDialog");
+    const authDialog = document.querySelector("#authDialog");
     const uploadForm = document.querySelector("#uploadForm");
+    const authForm = document.querySelector("#authForm");
     const uploadStatus = document.querySelector("#uploadStatus");
+    const authStatus = document.querySelector("#authStatus");
     const submitUpload = document.querySelector("#submitUpload");
+    const accountArea = document.querySelector("#accountArea");
     let allVideos = [];
+    let currentUser = null;
+
+    function updateAccount() {
+      accountArea.replaceChildren();
+      if (!currentUser) {
+        const signIn = document.createElement("button");
+        signIn.className = "btn btn-quiet";
+        signIn.type = "button";
+        signIn.textContent = "Entrar";
+        signIn.onclick = () => authDialog.showModal();
+        accountArea.append(signIn);
+        return;
+      }
+      const email = document.createElement("span");
+      email.className = "account-email";
+      email.textContent = currentUser.email || "Conta conectada";
+      const signOut = document.createElement("button");
+      signOut.className = "btn btn-quiet btn-small";
+      signOut.type = "button";
+      signOut.textContent = "Sair";
+      signOut.onclick = async () => { await supabase.auth.signOut(); };
+      accountArea.append(email, signOut);
+    }
 
     function render() {
       const query = searchEl.value.trim().toLowerCase();
@@ -61,7 +106,11 @@
       if (!list.length) {
         const empty = document.createElement("div");
         empty.className = "empty";
-        empty.innerHTML = "<strong>Nenhum vídeo por aqui ainda</strong>Quando alguém publicar um vídeo, ele vai aparecer nesta biblioteca.";
+        const title = document.createElement("strong");
+        title.textContent = query ? "Nenhum vídeo encontrado" : "Ainda não há vídeos publicados";
+        const detail = document.createElement("span");
+        detail.textContent = query ? "Tente buscar por outro nome." : "Entre na sua conta e publique o primeiro vídeo.";
+        empty.append(title, detail);
         videosEl.append(empty);
         return;
       }
@@ -73,7 +122,7 @@
         player.preload = "metadata";
         player.src = video.url;
         const title = document.createElement("h3");
-        title.textContent = video.name.replace(/^\d+-/, "").replace(/[-_]/g, " ");
+        title.textContent = video.name.replace(/^[0-9]+-/, "").replace(/[-_]/g, " ");
         card.append(player, title);
         videosEl.append(card);
       }
@@ -86,50 +135,103 @@
         if (!response.ok) throw new Error("HTTP " + response.status);
         const data = await response.json();
         allVideos = data.videos || [];
-        statusEl.textContent = allVideos.length ? allVideos.length + " vídeo(s)" : "Ainda não há vídeos publicados.";
+        statusEl.textContent = allVideos.length ? allVideos.length + " vídeo(s)" : "Galeria pronta para receber vídeos.";
         render();
       } catch {
-        statusEl.textContent = "Não foi possível carregar os vídeos. Confira se o Worker está implantado e configurado.";
+        statusEl.textContent = "Não foi possível carregar os vídeos. Tente atualizar a página.";
       }
     }
 
     searchEl.addEventListener("input", render);
-    document.querySelector("#openUpload").onclick = () => dialog.showModal();
+    document.querySelector("#openUpload").onclick = () => {
+      if (!currentUser) {
+        authStatus.textContent = "Entre ou crie sua conta para publicar.";
+        authDialog.showModal();
+        return;
+      }
+      uploadStatus.textContent = "";
+      dialog.showModal();
+    };
     document.querySelector("#closeUpload").onclick = () => dialog.close();
+    document.querySelector("#closeAuth").onclick = () => authDialog.close();
     dialog.addEventListener("close", () => {
       uploadForm.reset();
       uploadStatus.textContent = "";
     });
+    authDialog.addEventListener("close", () => authForm.reset());
+
+    authForm.addEventListener("submit", async event => {
+      event.preventDefault();
+      authStatus.textContent = "Entrando…";
+      const email = authForm.elements.email.value.trim();
+      const password = authForm.elements.password.value;
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      authStatus.textContent = error ? error.message : "Conta conectada.";
+      if (!error) authDialog.close();
+    });
+
+    document.querySelector("#signUp").addEventListener("click", async () => {
+      if (!authForm.reportValidity()) return;
+      authStatus.textContent = "Criando conta…";
+      const { data, error } = await supabase.auth.signUp({
+        email: authForm.elements.email.value.trim(),
+        password: authForm.elements.password.value,
+        options: { emailRedirectTo: window.location.href }
+      });
+      if (error) {
+        authStatus.textContent = error.message;
+      } else if (data.session) {
+        authStatus.textContent = "Conta criada e conectada.";
+        authDialog.close();
+      } else {
+        authStatus.textContent = "Conta criada. A confirmação de e-mail ainda está ativa nas configurações.";
+      }
+    });
 
     uploadForm.addEventListener("submit", async event => {
       event.preventDefault();
+      if (!currentUser) {
+        dialog.close();
+        authDialog.showModal();
+        return;
+      }
       const file = uploadForm.elements.video.files[0];
       if (!file) return;
       submitUpload.disabled = true;
-      uploadStatus.textContent = "Preparando envio…";
+      uploadStatus.textContent = "Preparando publicação…";
       try {
+        const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+        if (sessionError || !session) throw new Error("Sua sessão terminou. Entre novamente para publicar.");
         const body = new FormData();
         body.append("video", file);
         body.append("title", uploadForm.elements.title.value || file.name);
-        uploadStatus.textContent = "Enviando…";
+        uploadStatus.textContent = "Enviando vídeo…";
         const response = await fetch(API_BASE + "/upload", {
           method: "POST",
+          headers: { Authorization: "Bearer " + session.access_token },
           body
         });
         const data = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(data.error || "Falha no envio.");
-        uploadStatus.textContent = "Vídeo enviado!";
+        if (!response.ok) throw new Error(data.error || "Não foi possível publicar o vídeo.");
+        uploadStatus.textContent = "Vídeo publicado na galeria!";
         uploadForm.reset();
         await loadVideos();
         setTimeout(() => dialog.close(), 900);
       } catch (error) {
-        uploadStatus.textContent = error.message || "Não foi possível enviar o vídeo.";
+        uploadStatus.textContent = error.message || "Não foi possível publicar o vídeo.";
       } finally {
         submitUpload.disabled = false;
       }
     });
 
-    loadVideos();
+    supabase.auth.onAuthStateChange((_event, session) => {
+      currentUser = session?.user || null;
+      updateAccount();
+    });
+    const { data: { session } } = await supabase.auth.getSession();
+    currentUser = session?.user || null;
+    updateAccount();
+    await loadVideos();
   </script>
 </body>
 </html>
