@@ -1,10 +1,8 @@
 // Cloudflare Worker para a biblioteca Violet.
-// Secrets necessários: GH_TOKEN e UPLOAD_PASSWORD.
+// Secret necessário: GH_TOKEN. O envio é público.
 const SITE_ORIGIN = "https://mody-player-studios.github.io";
 const VIDEO_EXTENSIONS = new Set([".mp4", ".webm", ".ogg", ".mov", ".m4v"]);
 const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
-const SESSION_MS = 15 * 60 * 1000;
-const encoder = new TextEncoder();
 
 function corsHeaders(request) {
   const headers = { "Vary": "Origin" };
@@ -22,45 +20,6 @@ function json(request, data, status = 200) {
     status,
     headers: { ...corsHeaders(request), "Content-Type": "application/json; charset=utf-8" }
   });
-}
-
-function constantTimeEqual(left, right) {
-  const a = encoder.encode(String(left));
-  const b = encoder.encode(String(right));
-  let difference = a.length ^ b.length;
-  const length = Math.max(a.length, b.length);
-  for (let i = 0; i < length; i++) difference |= (a[i] || 0) ^ (b[i] || 0);
-  return difference === 0;
-}
-
-function base64Url(bytes) {
-  let binary = "";
-  for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
-}
-
-async function signSession(env, expiresAt) {
-  const key = await crypto.subtle.importKey(
-    "raw",
-    encoder.encode(env.GH_TOKEN),
-    { name: "HMAC", hash: "SHA-256" },
-    false,
-    ["sign"]
-  );
-  const signature = await crypto.subtle.sign("HMAC", key, encoder.encode("violet-upload:" + expiresAt));
-  return base64Url(new Uint8Array(signature));
-}
-
-async function hasValidSession(request, env) {
-  const authorization = request.headers.get("Authorization") || "";
-  if (!authorization.startsWith("Bearer ")) return false;
-  const parts = authorization.slice(7).split(".");
-  if (parts.length !== 2 || !/^\d+$/.test(parts[0])) return false;
-  const expiresAt = Number(parts[0]);
-  const now = Date.now();
-  if (!Number.isSafeInteger(expiresAt) || expiresAt <= now || expiresAt > now + SESSION_MS + 30000) return false;
-  const expected = await signSession(env, expiresAt);
-  return constantTimeEqual(parts[1], expected);
 }
 
 function ghHeaders(env) {
@@ -110,28 +69,10 @@ export default {
       }
     }
 
-    if (url.pathname === "/session" && request.method === "POST") {
-      if (origin !== SITE_ORIGIN) return json(request, { error: "Origem não autorizada." }, 403);
-      if (!env.UPLOAD_PASSWORD || !env.GH_TOKEN) return json(request, { error: "Envio ainda não configurado." }, 503);
-      try {
-        const body = await request.json();
-        const password = typeof body.password === "string" ? body.password : "";
-        if (password.length < 20 || !constantTimeEqual(password, env.UPLOAD_PASSWORD)) {
-          return json(request, { error: "Senha inválida." }, 401);
-        }
-        const expiresAt = Date.now() + SESSION_MS;
-        const token = expiresAt + "." + await signSession(env, expiresAt);
-        return json(request, { token, expiresAt });
-      } catch {
-        return json(request, { error: "Não foi possível iniciar a sessão." }, 400);
-      }
-    }
-
     if (url.pathname === "/upload" && request.method === "POST") {
       if (origin !== SITE_ORIGIN) return json(request, { error: "Origem não autorizada." }, 403);
-      if (!env.UPLOAD_PASSWORD || !env.GH_TOKEN) return json(request, { error: "Envio ainda não configurado." }, 503);
+      if (!env.GH_TOKEN || !env.GH_OWNER || !env.GH_REPO) return json(request, { error: "Envio ainda não configurado." }, 503);
       try {
-        if (!(await hasValidSession(request, env))) return json(request, { error: "Sessão inválida ou expirada." }, 401);
         const form = await request.formData();
         const file = form.get("video");
         const title = String(form.get("title") || "video");
