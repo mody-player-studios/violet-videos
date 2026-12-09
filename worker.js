@@ -1,8 +1,11 @@
 // Cloudflare Worker para a biblioteca Violet.
+// Publicar exige uma sessão válida do Violet Drive.
 // Secret necessário: GH_TOKEN. O envio é público.
 const SITE_ORIGIN = "https://mody-player-studios.github.io";
 const VIDEO_EXTENSIONS = new Set([".mp4", ".webm", ".ogg", ".mov", ".m4v"]);
 const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
+const SUPABASE_URL = "https://zbfubfxlmjjbdfgxlskn.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_kd0R-P1JlqVLmAg3JlRoiw_zILpoB7q";
 
 function corsHeaders(request) {
   const headers = { "Vary": "Origin" };
@@ -29,6 +32,21 @@ function ghHeaders(env) {
     "X-GitHub-Api-Version": "2022-11-28",
     "User-Agent": "Violet-Video-Site"
   };
+}
+
+async function verifyVioletSession(request) {
+  const authorization = request.headers.get("Authorization") || "";
+  if (!authorization.startsWith("Bearer ")) return false;
+  try {
+    const response = await fetch(SUPABASE_URL + "/auth/v1/user", {
+      headers: { "apikey": SUPABASE_PUBLISHABLE_KEY, "Authorization": authorization }
+    });
+    if (!response.ok) return false;
+    const user = await response.json();
+    return typeof user.id === "string" && user.id.length > 0;
+  } catch {
+    return false;
+  }
 }
 
 function bytesToBase64(bytes) {
@@ -72,6 +90,7 @@ export default {
     if (url.pathname === "/upload" && request.method === "POST") {
       if (origin !== SITE_ORIGIN) return json(request, { error: "Origem não autorizada." }, 403);
       if (!env.GH_TOKEN || !env.GH_OWNER || !env.GH_REPO) return json(request, { error: "Envio ainda não configurado." }, 503);
+      if (!(await verifyVioletSession(request))) return json(request, { error: "Entre na sua conta Violet para publicar." }, 401);
       try {
         const form = await request.formData();
         const file = form.get("video");
