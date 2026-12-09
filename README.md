@@ -7,6 +7,7 @@ Este repositório guarda os vídeos públicos exibidos no site Violet.
 - Site: https://mody-player-studios.github.io/violet-videos/
 - API: https://violet-videos.joaomigueljulio3.workers.dev
 - `videos/`: arquivos publicados. Os nomes e os próprios vídeos ficam públicos.
+- Violet Player compartilhado: abre vídeos em uma janela de reprodução maior; o mesmo módulo abre fotos e vídeos no Violet Drive.
 
 ## Configuração do Worker
 
